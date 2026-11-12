@@ -2,7 +2,7 @@
 
 ## Scope and precedence
 
-Third Spaces is moving toward a native, worldwide-capable iOS community field guide. The current iOS app is an earlier mock-data concept, **not** the completed product. `web/` is a separate visual prototype; obey `web/AGENTS.md` when working there. Do not migrate web motion or fabricated place content into the native catalog. Read `ARCHITECTURE.md`, `DESIGN.md`, the three `docs/decisions/` records and `docs/qa/native-acceptance.md` before native feature changes. Decision records contain **open gates**, not release authorization.
+Third Spaces is moving toward a native, worldwide-capable iOS community field guide. The current iOS app is an earlier mock-data concept, **not** the completed product. The former `web/` visual prototype was removed on 2026-11-10; do not reintroduce its motion or fabricated place content into the native catalog. Read `ARCHITECTURE.md`, `DESIGN.md`, the three `docs/decisions/` records and `docs/qa/native-acceptance.md` before native feature changes. Decision records contain **open gates**, not release authorization.
 
 ## Contribution boundaries
 
