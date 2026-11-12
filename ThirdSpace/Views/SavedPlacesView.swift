@@ -56,7 +56,9 @@ struct SavedPlacesView: View {
                             Text("Some saved places are unavailable or their cached copy has expired. Saved IDs are retained; connect to refresh them.")
                                 .foregroundStyle(FieldGuide.Palette.warning)
                         }
-                        Button("Refresh local saves") { Task { await environment.restoreLocalState() } }.frame(minHeight: 44)
+                        Button("Refresh local saves") { Task { await environment.restoreLocalState() } }
+                            .buttonStyle(FieldGuideLinkStyle())
+                            .padding(.leading, -FieldGuide.Spacing.sm)
                     }
                     .padding(FieldGuide.Spacing.base)
                     .frame(maxWidth: 720, alignment: .leading).frame(maxWidth: .infinity)

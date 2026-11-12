@@ -22,6 +22,15 @@ enum FieldGuide {
         static let xxl: CGFloat = 48
     }
 
+    /// Titles use the system serif design (New York); body and controls stay in the system sans.
+    /// These are semantic text styles, so Dynamic Type still applies.
+    enum Typography {
+        static let placeTitle = Font.system(.title, design: .serif).weight(.semibold)
+        static let section = Font.system(.title2, design: .serif).weight(.semibold)
+        static let cardTitle = Font.system(.headline, design: .serif)
+
+    }
+
     enum Palette {
         static let canvas = adaptive(light: 0xF7F5EC, dark: 0x151C17)
         static let surface = adaptive(light: 0xFFFDF7, dark: 0x202B23)
@@ -64,6 +73,46 @@ extension Color {
                   blue: Double(hex & 0xff) / 255)
     }
 
+}
+
+/// Flat opaque card: raised surface, 12 pt corners and a decorative divider outline.
+private struct FieldGuideCard: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(FieldGuide.Palette.surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FieldGuide.Palette.divider, lineWidth: 1))
+    }
+}
+
+extension View {
+    func fieldGuideCard() -> some View { modifier(FieldGuideCard()) }
+}
+
+/// Secondary text action. The app sets primary ink as the default foreground, so plain buttons
+/// would otherwise read as body copy; this restores the action colour and a pressed state.
+struct FieldGuideLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(FieldGuide.Palette.action)
+            .padding(.horizontal, FieldGuide.Spacing.sm)
+            .frame(minHeight: 44)
+            .background(configuration.isPressed ? FieldGuide.Palette.selected : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+    }
+}
+
+/// Full-width secondary action with a contrast-tested control border, for "Load more" style rows.
+struct FieldGuideOutlineStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(FieldGuide.Palette.action)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(configuration.isPressed ? FieldGuide.Palette.selected : FieldGuide.Palette.surface, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FieldGuide.Palette.controlBorder, lineWidth: 1))
+            .contentShape(Rectangle())
+    }
 }
 
 struct FieldGuideActionStyle: ButtonStyle {

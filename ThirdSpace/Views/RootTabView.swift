@@ -56,6 +56,8 @@ struct RootTabView: View {
     }
 
     @ViewBuilder private func sectionView(_ section: MainSection) -> some View {
+        // A fixed strip, not a safe-area inset: an inset here re-entered layout during navigation
+        // transitions and hung the main thread (CommunityJourneyTests, 2026-11-10).
         VStack(spacing: 0) {
             switch section {
             case .explore: ExploreView()
@@ -64,12 +66,22 @@ struct RootTabView: View {
             case .saved: SavedPlacesView()
             case .profile: ProfileView()
             }
-            Button { showingContribute = true } label: {
-                Label("Add or contribute", systemImage: "plus.circle")
-                    .font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+            HStack {
+                Spacer(minLength: 0)
+                Button { showingContribute = true } label: {
+                    Label("Add or contribute", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(FieldGuide.Palette.onAction)
+                        .padding(.horizontal, FieldGuide.Spacing.base)
+                        .frame(minHeight: 48)
+                        .background(FieldGuide.Palette.action, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
-            .background(FieldGuide.Palette.surface)
+            .padding(.horizontal, FieldGuide.Spacing.base)
+            .padding(.vertical, FieldGuide.Spacing.xs)
+            .background(FieldGuide.Palette.canvas)
         }
     }
 }

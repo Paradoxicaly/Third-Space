@@ -23,7 +23,9 @@ private struct ExploreContent: View {
                         SyntheticBadge(text: notice)
                     }
                     Text("Find somewhere you can spend time—and know what to expect before you go.")
-                        .foregroundStyle(FieldGuide.Palette.secondary)
+                        .font(.system(.title3, design: .serif))
+                        .foregroundStyle(FieldGuide.Palette.primary)
+                        .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: FieldGuide.Spacing.xs) {
                         Image(systemName: "magnifyingglass")
                             .foregroundStyle(FieldGuide.Palette.secondary)
@@ -75,8 +77,8 @@ private struct ExploreContent: View {
                             Label("Stored search needs attention", systemImage: "exclamationmark.triangle")
                                 .font(.headline).foregroundStyle(FieldGuide.Palette.warning)
                             Text(problem).foregroundStyle(FieldGuide.Palette.secondary)
-                            Button("Retry stored search restoration") { model.retryStoredQueryRestoration() }.frame(minHeight: 44)
-                            Button("Reset stored search") { confirmsQueryReset = true }.frame(minHeight: 44)
+                            Button("Retry stored search restoration") { model.retryStoredQueryRestoration() }.buttonStyle(FieldGuideLinkStyle())
+                            Button("Reset stored search") { confirmsQueryReset = true }.buttonStyle(FieldGuideLinkStyle())
                         }
                         .accessibilityIdentifier("query-restoration-problem")
                     }
@@ -84,7 +86,7 @@ private struct ExploreContent: View {
                         RecommendedSection(community: community, repository: environment.repository)
                     }
                     VStack(alignment: .leading, spacing: FieldGuide.Spacing.xxs) {
-                        Text("Results").font(.title2.weight(.semibold))
+                        Text("Results").font(FieldGuide.Typography.section)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityFocused($resultsFocused)
                         Text("List foundation — map exploration is not connected yet.")
@@ -157,7 +159,7 @@ private struct RecommendedSection: View {
             Color.clear.frame(height: 0)
             if !places.isEmpty {
                 VStack(alignment: .leading, spacing: FieldGuide.Spacing.xs) {
-                    Text("Recommended for you").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Text("Recommended for you").font(FieldGuide.Typography.section).accessibilityAddTraits(.isHeader)
                     Text("Based on places you've liked.").font(.footnote).foregroundStyle(FieldGuide.Palette.secondary)
                     ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
                         NavigationLink { PlaceDetailView(place: place) } label: {
@@ -169,8 +171,7 @@ private struct RecommendedSection: View {
                     }
                 }
                 .padding(FieldGuide.Spacing.base)
-                .background(FieldGuide.Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(FieldGuide.Palette.divider, lineWidth: 1))
+                .fieldGuideCard()
             }
         }
         .task(id: community.likedIDs) { places = await community.recommendations(from: repository) }

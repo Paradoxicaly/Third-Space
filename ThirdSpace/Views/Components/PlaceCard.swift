@@ -4,7 +4,7 @@ struct PlaceCard: View {
     let place: Place
     @EnvironmentObject private var environment: AppEnvironment
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var tileSize: CGFloat = 44
+    @ScaledMetric(relativeTo: .headline) private var tileSize: CGFloat = 66
 
     private var shownFacts: [PlaceFact] { Array(place.facts.prefix(2)) }
 
@@ -27,8 +27,7 @@ struct PlaceCard: View {
             saveButton
         }
         .padding(FieldGuide.Spacing.base)
-        .background(FieldGuide.Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(FieldGuide.Palette.divider, lineWidth: 1))
+        .fieldGuideCard()
     }
 
     private var summary: some View {
@@ -39,7 +38,7 @@ struct PlaceCard: View {
         return layout {
             thumbnail.accessibilityHidden(true)
             VStack(alignment: .leading, spacing: FieldGuide.Spacing.xs) {
-                Text(place.name).font(.headline).foregroundStyle(FieldGuide.Palette.primary)
+                Text(place.name).font(FieldGuide.Typography.cardTitle).foregroundStyle(FieldGuide.Palette.primary)
                 Text(categoryLine).font(.subheadline).foregroundStyle(FieldGuide.Palette.secondary)
                 if !shownFacts.isEmpty {
                     FlowLayout(spacing: FieldGuide.Spacing.xs) {
@@ -55,17 +54,18 @@ struct PlaceCard: View {
     /// Approved photo as a 4:3 thumbnail; otherwise the category tile (no invented imagery).
     @ViewBuilder private var thumbnail: some View {
         // Grows a little with text, never enough to push the name below the fold.
-        let side = min(tileSize, 60)
+        let side = min(tileSize, 84)
         if let photo = place.media.first {
-            PlaceImage(asset: photo)
+            Color.clear
                 .frame(width: side * 4 / 3, height: side)
+                .overlay { PlaceImage(asset: photo) }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
             Image(systemName: place.category.icon)
-                .font(.system(size: side * 0.45))
+                .font(.system(size: side * 0.4))
                 // Fixed cream, not adaptive canvas: the pin-symbol pair is cream on forest in both appearances.
                 .foregroundStyle(Color(hex: 0xF7F5EC))
-                .frame(width: side, height: side)
+                .frame(width: side * 4 / 3, height: side)
                 .background(FieldGuide.Brand.forest, in: RoundedRectangle(cornerRadius: 8))
         }
     }
