@@ -72,7 +72,7 @@ struct PlaceCommunitySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: FieldGuide.Spacing.base) {
-            Text("Community").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text("Community").font(FieldGuide.Typography.section).accessibilityAddTraits(.isHeader)
             if let details = model.details {
                 if !details.description.isEmpty { Text(details.description) }
                 if let submitter = details.submitter {
@@ -143,6 +143,7 @@ struct PlaceCommunitySection: View {
                     .frame(minHeight: 44)
                     .disabled(model.working || postBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (postKind == .question && postTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                     .accessibilityIdentifier("submit-place-post")
+                    AutomatedScreeningNotice()
                 }
                 .padding(FieldGuide.Spacing.sm)
                 .background(FieldGuide.Palette.surface, in: RoundedRectangle(cornerRadius: 12))
@@ -189,6 +190,7 @@ struct PlaceCommunitySection: View {
                             }
                             .frame(minHeight: 44)
                             .disabled(model.working || replyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            AutomatedScreeningNotice()
                         }
                     }
                     ForEach(post.replies) { answer in
@@ -285,6 +287,7 @@ struct PlaceCommunitySection: View {
                 .frame(minHeight: 44)
                 .disabled(model.working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("post-review")
+                AutomatedScreeningNotice()
             }
             if details.reviews.isEmpty {
                 Text("No reviews yet.").foregroundStyle(FieldGuide.Palette.secondary)

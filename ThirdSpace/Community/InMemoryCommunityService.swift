@@ -175,6 +175,22 @@ actor InMemoryCommunityService: CommunityService {
         try persist()
     }
 
+    /// Test-only stand-in for the server's AI triage: text carrying this marker is flagged high.
+    static let syntheticHighRiskMarker = "SYNTHETIC-RISK-HIGH"
+
+    func moderationAssessments() throws -> [ModerationAssessment] {
+        guard isModerator() else { throw CommunityError.forbidden }
+        func assess(_ type: ModerationAssessment.TargetType, _ id: UUID, _ text: String, _ date: Date) -> ModerationAssessment {
+            let flagged = text.contains(Self.syntheticHighRiskMarker)
+            return ModerationAssessment(id: id, targetType: type, targetID: id, outcome: .assessed, risk: flagged ? .high : .low,
+                                        categories: flagged ? ["spam"] : [],
+                                        reason: flagged ? "SYNTHETIC triage rule matched the test marker." : nil,
+                                        model: "synthetic-rule", createdAt: date)
+        }
+        return state.submissions.filter { $0.status == .pending }.map { assess(.place, $0.id, "\($0.name) \($0.description)", $0.createdAt) }
+            + state.posts.filter { $0.status == .pending }.map { assess(.placePost, $0.id, "\($0.title ?? "") \($0.body)", $0.createdAt) }
+    }
+
     func pendingPosts() throws -> [PlacePost] {
         guard isModerator() else { throw CommunityError.forbidden }
         return state.posts.filter { $0.status == .pending }.sorted { $0.createdAt < $1.createdAt }.compactMap(postValue)

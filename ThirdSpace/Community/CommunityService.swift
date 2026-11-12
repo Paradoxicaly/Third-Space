@@ -159,6 +159,49 @@ struct CommunityReport: Identifiable, Codable, Hashable, Sendable {
     let createdAt: Date
 }
 
+/// Advisory AI triage of one pending item, written only by the server. It never approves, rejects or
+/// hides anything: a moderator still decides. Only English content is assessed for now.
+struct ModerationAssessment: Identifiable, Codable, Hashable, Sendable {
+    enum TargetType: String, Codable, Sendable { case place, placePost = "place_post", review }
+    enum Outcome: String, Codable, Sendable { case assessed, unsupportedLanguage = "unsupported_language", failed }
+    enum Risk: String, Codable, Sendable { case low, medium, high }
+
+    let id: UUID
+    let targetType: TargetType
+    let targetID: UUID
+    let outcome: Outcome
+    let risk: Risk?
+    let categories: [String]
+    let reason: String?
+    let model: String
+    let createdAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, outcome, risk, categories, reason, model
+        case targetType = "target_type", targetID = "target_id", createdAt = "created_at"
+    }
+
+    /// 0 = high, 1 = medium, 2 = everything else. Only an assessed (English) item can move.
+    var triageRank: Int {
+        guard outcome == .assessed else { return 2 }
+        switch risk {
+        case .high: return 0
+        case .medium: return 1
+        case .low, nil: return 2
+        }
+    }
+
+    /// Stable reorder: flagged items first, everything else in its existing (oldest-first) order.
+    static func triageOrder<Item>(_ items: [Item], id: (Item) -> UUID, assessments: [UUID: ModerationAssessment]) -> [Item] {
+        items.enumerated()
+            .sorted { lhs, rhs in
+                let l = assessments[id(lhs.element)]?.triageRank ?? 2, r = assessments[id(rhs.element)]?.triageRank ?? 2
+                return l == r ? lhs.offset < rhs.offset : l < r
+            }
+            .map(\.element)
+    }
+}
+
 /// Everything the community features need. Authorization is enforced by the backend; implementations
 /// must not grant moderator power from client state.
 protocol CommunityService: Sendable {
@@ -174,6 +217,8 @@ protocol CommunityService: Sendable {
     func pendingSubmissions() async throws -> [SubmittedPlace]
     func moderate(placeID: UUID, decision: ModerationStatus, note: String?) async throws
     func pendingPosts() async throws -> [PlacePost]
+    /// Moderator-only advisory AI triage for pending items; an empty list is normal.
+    func moderationAssessments() async throws -> [ModerationAssessment]
     /// Forum feed: newest thread roots across approved places (approved and visible, plus the signed-in
     /// member's own pending ones), each with its visible answers. Never includes answers as roots.
     func recentThreads(kind: CommunityPostKind?, limit: Int) async throws -> [PlacePost]

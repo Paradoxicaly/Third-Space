@@ -70,7 +70,10 @@ struct NewThreadView: View {
                         .lineLimit(3...10)
                         .accessibilityIdentifier("thread-body")
                 } footer: {
-                    Text("A moderator checks every thread before it’s public. Don’t include anyone’s personal details.")
+                    VStack(alignment: .leading, spacing: FieldGuide.Spacing.xs) {
+                        Text("A moderator checks every thread before it’s public. Don’t include anyone’s personal details.")
+                        AutomatedScreeningNotice()
+                    }
                 }
                 if let error {
                     Text(error).foregroundStyle(FieldGuide.Palette.destructive)

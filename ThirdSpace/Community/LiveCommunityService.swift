@@ -104,6 +104,15 @@ struct LiveCommunityService: CommunityService {
         try await client.rpc("moderate_place", body)
     }
 
+    /// Row-level security returns these to moderators only; the app never writes this table.
+    func moderationAssessments() async throws -> [ModerationAssessment] {
+        guard try await isModerator() else { throw CommunityError.forbidden }
+        return try await client.select("moderation_assessments", query: [
+            URLQueryItem(name: "select", value: "id,target_type,target_id,outcome,risk,categories,reason,model,created_at"),
+            URLQueryItem(name: "order", value: "created_at.desc"), URLQueryItem(name: "limit", value: "500")
+        ], as: ModerationAssessment.self).rows
+    }
+
     func pendingPosts() async throws -> [PlacePost] {
         guard try await isModerator() else { throw CommunityError.forbidden }
         let rows = try await client.select("place_posts", query: [

@@ -157,6 +157,7 @@ struct ThreadView: View {
                     .frame(minHeight: 44)
                     .disabled(model.working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("thread-answer-submit")
+                    AutomatedScreeningNotice()
                     if sentForReview {
                         Label("Sent for review. Only you can see it until a moderator approves it.", systemImage: "checkmark.circle")
                             .font(.footnote).foregroundStyle(FieldGuide.Palette.community)
