@@ -3,6 +3,7 @@ import SwiftUI
 struct PlaceDetailView: View {
     let place: Place
     @EnvironmentObject private var environment: AppEnvironment
+    @ScaledMetric(relativeTo: .body) private var evidenceIconWidth: CGFloat = 24
 
     var body: some View {
         ScrollView {
@@ -111,7 +112,7 @@ struct PlaceDetailView: View {
         HStack(alignment: .firstTextBaseline, spacing: FieldGuide.Spacing.sm) {
             Image(systemName: isKnown ? icon : "questionmark.circle")
                 .foregroundStyle(isKnown ? FieldGuide.Palette.action : FieldGuide.Palette.secondary)
-                .frame(width: 24)
+                .frame(width: evidenceIconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: FieldGuide.Spacing.xxs) { content() }
                 .foregroundStyle(isKnown ? FieldGuide.Palette.primary : FieldGuide.Palette.secondary)

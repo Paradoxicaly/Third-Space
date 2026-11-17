@@ -78,6 +78,9 @@ struct RootTabView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                // Persistent chrome, like the tab bar: capped so it can't cover the content at the
+                // largest accessibility sizes. The same label is announced in full by VoiceOver.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .padding(.horizontal, FieldGuide.Spacing.base)
             .padding(.vertical, FieldGuide.Spacing.xs)
