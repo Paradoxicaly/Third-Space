@@ -12,6 +12,10 @@ Every record is an UNREVIEWED CANDIDATE: provenance is kept per record, no pract
 and nothing here is approved for public display. Usage:
 
   python3 -I scripts/import-open-candidates.py --imls-outlets <csv> --sd-rec-centers <geojson>
+  python3 -I scripts/clean-osm-candidates.py
+
+The OpenStreetMap records (ODbL, added in PR #2) have no raw import step here yet, so this script carries
+them forward unchanged from the existing catalog instead of dropping them; run the cleaning pass after.
 """
 from __future__ import annotations
 
@@ -26,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "ThirdSpace/Resources/OpenDataCandidates/california-candidates.json"
 RETRIEVED = "2026-10-13"
+CARRIED_SOURCES = {"openstreetmap-california-candidates"}  # imported elsewhere; kept from the existing catalog
 NAMESPACE = uuid.UUID("6f0c3b1e-5a4d-4f6b-9a51-3e2b7c1d9a20")  # fixed: IDs stay stable across re-imports
 CA_BOUNDS = (32.4, -124.6, 42.1, -114.1)  # south, west, north, east
 
@@ -176,6 +181,24 @@ def sd_rec_centers(path: Path, regions: dict) -> list[dict]:
     return places
 
 
+def carried_forward(regions: dict) -> tuple[list[dict], list[dict], str]:
+    """Sources this script does not import (OpenStreetMap), kept with their records and regions."""
+    notice = "Open-data candidates for review. Not verified by Third Spaces; hours, access and amenities are unknown."
+    if not OUT.exists():
+        return [], [], notice
+    existing = json.loads(OUT.read_text(encoding="utf-8"))
+    sources = [s for s in existing["sources"] if s["id"] in CARRIED_SOURCES]
+    if not sources:
+        return [], [], notice
+    for source in sources:
+        source.setdefault("retrieved", existing["retrieved"])
+    places = [p for p in existing["places"] if p["sourceID"] in CARRIED_SOURCES]
+    names = {r["id"]: r["name"] for r in existing["regions"]}
+    for place in places:
+        regions.setdefault(place["regionID"], names[place["regionID"]])
+    return sources, places, existing["notice"]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--imls-outlets", type=Path, required=True)
@@ -183,6 +206,8 @@ def main() -> None:
     args = parser.parse_args()
     regions: dict[str, str] = {}
     places = imls_libraries(args.imls_outlets, regions) + sd_rec_centers(args.sd_rec_centers, regions)
+    carried_sources, carried_places, notice = carried_forward(regions)
+    places += carried_places
     ids = [p["id"] for p in places]
     if len(ids) != len(set(ids)):
         raise SystemExit("Duplicate stable IDs; source keys changed.")
@@ -190,9 +215,9 @@ def main() -> None:
     catalog = {
         "schemaVersion": 1,
         "status": "unreviewedCandidates",
-        "notice": "Open-data candidates for review. Not verified by Third Spaces; hours, access and amenities are unknown.",
-        "retrieved": RETRIEVED,
-        "sources": [IMLS, SD_REC],
+        "notice": notice,
+        "retrieved": max([RETRIEVED] + [s["retrieved"] for s in carried_sources]),
+        "sources": [{**IMLS, "retrieved": RETRIEVED}, {**SD_REC, "retrieved": RETRIEVED}] + carried_sources,
         "regions": [{"id": k, "name": v} for k, v in sorted(regions.items())],
         "places": places,
     }

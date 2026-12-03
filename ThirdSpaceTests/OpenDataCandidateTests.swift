@@ -44,6 +44,43 @@ final class OpenDataCandidateCatalogTests: XCTestCase {
         let legacy = Data(#"{"id":"11111111-1111-1111-1111-111111111111","approvedRevisionID":"22222222-2222-2222-2222-222222222222","name":"SYNTHETIC","originalLanguage":"en","category":"study","regionID":"test","precision":"exactPublic","facts":[]}"#.utf8)
         XCTAssertNil(try JSONDecoder().decode(Place.self, from: legacy).provenance)
     }
+
+    func testEachSourceKeepsItsOwnRetrievalDate() throws {
+        let places = try catalogPlaces()
+        let library = try XCTUnwrap(places.first { $0.provenance?.publisher == "Institute of Museum and Library Services" })
+        XCTAssertEqual(library.provenance?.retrieved, "2026-10-13", "Adding a source must not re-date the IMLS records")
+        let osm = try XCTUnwrap(places.first { $0.provenance?.publisher == "OpenStreetMap contributors" })
+        XCTAssertEqual(osm.provenance?.retrieved, "2026-11-26")
+        XCTAssertTrue(osm.provenance?.citation.contains("OpenStreetMap contributors") == true, "ODbL attribution")
+    }
+
+    func testOpenStreetMapRecordsAreDeduplicatedAndAddressesWellFormed() throws {
+        let places = try catalogPlaces()
+        let osm = places.filter { $0.provenance?.publisher == "OpenStreetMap contributors" }
+        let libraries = places.filter { $0.provenance?.publisher == "Institute of Museum and Library Services" }
+        XCTAssertGreaterThan(osm.count, 10_000)
+        func metres(_ a: Place, _ b: Place) -> Double {
+            guard let p = a.location, let q = b.location else { return .infinity }
+            let dy = (p.latitude - q.latitude) * 111_320
+            let dx = (p.longitude - q.longitude) * 111_320 * cos((p.latitude + q.latitude) / 2 * .pi / 180)
+            return (dx * dx + dy * dy).squareRoot()
+        }
+        for place in osm where place.name.localizedCaseInsensitiveContains("librar") {
+            XCTAssertFalse(libraries.contains { metres(place, $0) <= 150 }, "\(place.name) duplicates an IMLS library")
+        }
+        let postal = try NSRegularExpression(pattern: #"(?:^|, )(?:CA )?(\d[\d-]*)$"#)
+        for place in osm {
+            let address = place.provenance?.address ?? ""
+            let range = NSRange(address.startIndex..., in: address)
+            if let match = postal.firstMatch(in: address, range: range), let code = Range(match.range(at: 1), in: address),
+               address.contains(",") {
+                XCTAssertNotNil(address[code].wholeMatch(of: /\d{5}(-\d{4})?/), "Malformed postal code in \(address)")
+            }
+            XCTAssertNotEqual(address, "CA")
+        }
+        let unassigned = places.filter { $0.regionID == "us-ca-unassigned" }.count
+        XCTAssertLessThan(Double(unassigned) / Double(places.count), 0.15, "Most candidates should have a county")
+    }
 }
 
 final class CandidateRepositoryTests: XCTestCase {
