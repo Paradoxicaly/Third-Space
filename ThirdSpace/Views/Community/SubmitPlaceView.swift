@@ -114,6 +114,7 @@ struct SubmitPlaceView: View {
                 .buttonStyle(FieldGuideActionStyle())
                 .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty || location == nil || !addressComplete)
                 .listRowBackground(Color.clear)
+            AutomatedScreeningNotice().listRowBackground(Color.clear)
         }
     }
 

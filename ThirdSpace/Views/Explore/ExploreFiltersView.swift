@@ -6,6 +6,7 @@ struct ExploreFiltersView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 Section("Visit intent — match any selected") {
                     ForEach(ExploreIntent.allCases, id: \.self) { intent in
                         Toggle(intent.rawValue.capitalized, isOn: Binding(
@@ -26,7 +27,12 @@ struct ExploreFiltersView: View {
                         .foregroundStyle(FieldGuide.Palette.secondary)
                 }
                 Button("Clear filters") { query.intents = []; query.requiredFacts = []; query.includeUnknown = false }
+                    .foregroundStyle(FieldGuide.Palette.action)
+                }
+                .listRowBackground(FieldGuide.Palette.surface)
             }
+            .scrollContentBackground(.hidden)
+            .background(FieldGuide.Palette.canvas)
             .navigationTitle("Explore filters")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.frame(minHeight: 44) } }
         }

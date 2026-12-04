@@ -8,6 +8,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
+                Group {
                 if let community = environment.community {
                     CommunityAccountSection(community: community, showingAccount: $showingAccount)
                 }
@@ -38,6 +39,8 @@ struct ProfileView: View {
                         Text("Dark").tag("dark")
                     }
                 }
+                }
+                .listRowBackground(FieldGuide.Palette.surface)
             }
             .scrollContentBackground(.hidden)
             .background(FieldGuide.Palette.canvas)
@@ -66,9 +69,11 @@ private struct CommunityAccountSection: View {
                     .accessibilityIdentifier("moderation-queue")
                 }
                 Button("Sign out") { Task { await community.signOut() } }.frame(minHeight: 44)
+                    .foregroundStyle(FieldGuide.Palette.action)
             } else {
                 Text("Sign in to submit places, rate, review, like and follow.").foregroundStyle(FieldGuide.Palette.secondary)
                 Button("Sign in or create account") { showingAccount = true }
+                    .font(.body.weight(.semibold)).foregroundStyle(FieldGuide.Palette.action)
                     .frame(minHeight: 44).accessibilityIdentifier("open-account")
             }
         }

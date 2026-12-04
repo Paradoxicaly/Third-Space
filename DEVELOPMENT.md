@@ -19,4 +19,4 @@ Own catalog records require independent coordinate/fact rights, public approved 
 
 Use the shared `ThirdSpace` scheme, actual installed iPhone and iPad destinations, `CODE_SIGNING_ALLOWED=NO` for local simulator builds/tests, `python3 scripts/verify-design-contrast.py`, and the visual/assistive-tech matrix in `docs/qa/native-acceptance.md`. Report exact command, exit, test counts, skips and unverified boundaries. Never infer VoiceOver, region/provider coverage or publication readiness from compilation alone.
 
-Do not edit `web/` for native milestones; preserve unrelated work. No commit/push/upload absent explicit authorization.
+Preserve unrelated work. No commit/push/upload absent explicit authorization.

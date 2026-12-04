@@ -6,7 +6,8 @@ Third Spaces is a worldwide-capable native iOS community field guide for finding
 
 `ThirdSpace/` is a local native prototype under active development. Its development fixtures are **synthetic**, never verified public places. There is no production catalog, backend, account, moderation, live location, geographic search or provider-derived durable coordinate store. No demo row may be shipped as a verified listing. An empty world/region is a truthful result.
 
-`web/` remains a separate Next.js visual pilot with local example content and motion experiments; it is not the production native design or a data source. Its changes and deployment are independent of this iOS work.
+**2026-11-10 changes.** The separate `web/` visual pilot was removed. The app's visuals were restyled within `DESIGN.md`: serif place, section and card titles, a compact "Add or contribute" action, larger 4:3 card thumbnails, a practical-evidence table on place detail, and action-coloured secondary buttons. An optional, English-only **AI triage** for moderators was added: a Supabase Edge Function (`supabase/functions/assess-content`) stores an advisory risk note per new place, post and review, and the Moderation queue shows it and sorts flagged items first. It never approves, rejects or hides anything, it is **not deployed**, and the server function has not been run from this repository; see `supabase/README.md`. Submit screens carry an automated-screening notice.
+
 
 ## Run and verify iOS
 
@@ -28,10 +29,6 @@ python3 scripts/verify-design-contrast.py
 ```
 
 See `DEVELOPMENT.md`, `ARCHITECTURE.md`, `DESIGN.md`, and `docs/decisions/` for boundaries and open gates. No release/archive claim follows from an unsigned simulator build.
-
-## Web visual pilot (separate)
-
-Requires Node.js 20+ and npm. In `web/`, run `npm install`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`. Browser tests: `npm run test:e2e`. See `web/THIRD_PARTY_NOTICES.md` and `web/public/places/README.md` for notices and prototype imagery. Nothing in the web pilot verifies actual places.
 
 ## Release gates
 

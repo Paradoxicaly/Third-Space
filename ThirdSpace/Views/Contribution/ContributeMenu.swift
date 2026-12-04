@@ -17,6 +17,7 @@ struct ContributeMenu: View {
     var body: some View {
         NavigationStack {
             Form {
+                Group {
                 if let community = environment.community {
                     Section {
                         NavigationLink {
@@ -44,7 +45,11 @@ struct ContributeMenu: View {
                         .accessibilityIdentifier("draft-text")
                 }
                 if !status.isEmpty { Text(status).accessibilityIdentifier("draft-status") }
+                }
+                .listRowBackground(FieldGuide.Palette.surface)
             }
+            .scrollContentBackground(.hidden)
+            .background(FieldGuide.Palette.canvas)
             .navigationTitle("Add or contribute")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { if text.isEmpty { dismiss() } else { confirmClose = true } }.frame(minHeight: 44) }
@@ -62,6 +67,8 @@ struct ContributeMenu: View {
                 }
             }
         }
+        .tint(FieldGuide.Palette.action)
+        .foregroundStyle(FieldGuide.Palette.primary)
         .interactiveDismissDisabled(!text.isEmpty)
         .confirmationDialog("Keep your local draft before closing?", isPresented: $confirmClose) {
             Button("Discard unsaved changes", role: .destructive) { dismiss() }

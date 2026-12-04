@@ -7,6 +7,7 @@ struct ModerationQueueView: View {
     @State private var pending: [SubmittedPlace] = []
     @State private var pendingPosts: [PlacePost] = []
     @State private var reports: [CommunityReport] = []
+    @State private var assessments: [UUID: ModerationAssessment] = [:]
     @State private var error: String?
     @State private var rejecting: SubmittedPlace?
     @State private var note = ""
@@ -23,6 +24,7 @@ struct ModerationQueueView: View {
                         if let address = place.address { Label(address, systemImage: "mappin.and.ellipse").font(.subheadline) }
                         Text(String(format: "%.5f, %.5f · submitted %@", place.latitude, place.longitude, place.createdAt.formatted(date: .abbreviated, time: .shortened)))
                             .font(.footnote).foregroundStyle(FieldGuide.Palette.secondary)
+                        if let assessment = assessments[place.id] { TriageNote(assessment: assessment) }
                         HStack {
                             Button { Task { await decide(place, .approved, note: nil) } } label: {
                                 Text("Approve").foregroundStyle(FieldGuide.Palette.onAction)
@@ -74,6 +76,7 @@ struct ModerationQueueView: View {
                         Text(post.body)
                         Text("@\(post.author.username) · \(post.createdAt.formatted(date: .abbreviated, time: .shortened))")
                             .font(.footnote).foregroundStyle(FieldGuide.Palette.secondary)
+                        if let assessment = assessments[post.id] { TriageNote(assessment: assessment) }
                         HStack {
                             Button { Task { await decide(post, .approved) } } label: { Text("Approve").foregroundStyle(FieldGuide.Palette.onAction) }
                                 .buttonStyle(.borderedProminent).tint(FieldGuide.Palette.action)
@@ -100,8 +103,11 @@ struct ModerationQueueView: View {
 
     private func load() async {
         do {
-            pending = try await community.service.pendingSubmissions()
-            pendingPosts = try await community.service.pendingPosts()
+            // Triage is optional: if it cannot be read the queue still loads, unflagged and oldest first.
+            let triage = (try? await community.service.moderationAssessments()) ?? []
+            assessments = Dictionary(triage.map { ($0.targetID, $0) }, uniquingKeysWith: { first, _ in first })
+            pending = ModerationAssessment.triageOrder(try await community.service.pendingSubmissions(), id: \.id, assessments: assessments)
+            pendingPosts = ModerationAssessment.triageOrder(try await community.service.pendingPosts(), id: \.id, assessments: assessments)
             reports = try await community.service.openReports()
             error = nil
         } catch { self.error = error.localizedDescription }
@@ -120,6 +126,60 @@ struct ModerationQueueView: View {
     private func resolve(_ report: CommunityReport, dismiss: Bool, hide: Bool) async {
         do { try await community.service.resolveReport(report.id, dismiss: dismiss, hideReview: hide); await load() }
         catch { self.error = error.localizedDescription }
+    }
+}
+
+/// Advisory AI triage shown to moderators: word + icon + reason, never colour alone, and never a decision.
+struct TriageNote: View {
+    let assessment: ModerationAssessment
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: FieldGuide.Spacing.xxs) {
+            Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(color)
+            if let reason = assessment.reason, !reason.isEmpty { Text(reason).font(.footnote) }
+            if !assessment.categories.isEmpty {
+                Text(assessment.categories.map { $0.replacingOccurrences(of: "_", with: " ") }.joined(separator: ", "))
+                    .font(.footnote).foregroundStyle(FieldGuide.Palette.secondary)
+            }
+            Text("Automated suggestion only. You decide.").font(.footnote).foregroundStyle(FieldGuide.Palette.secondary)
+        }
+        .padding(FieldGuide.Spacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(FieldGuide.Palette.canvas, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(FieldGuide.Palette.divider, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("triage-\(assessment.targetID.uuidString)")
+    }
+
+    private var title: String {
+        switch assessment.outcome {
+        case .unsupportedLanguage: return "AI triage: not checked (not English)"
+        case .failed: return "AI triage: not checked"
+        case .assessed:
+            switch assessment.risk {
+            case .high: return "AI triage: high risk"
+            case .medium: return "AI triage: medium risk"
+            case .low, nil: return "AI triage: no issues flagged"
+            }
+        }
+    }
+
+    private var icon: String {
+        guard assessment.outcome == .assessed else { return "questionmark.circle" }
+        switch assessment.risk {
+        case .high: return "exclamationmark.octagon"
+        case .medium: return "exclamationmark.triangle"
+        case .low, nil: return "checkmark.circle"
+        }
+    }
+
+    private var color: Color {
+        guard assessment.outcome == .assessed else { return FieldGuide.Palette.secondary }
+        switch assessment.risk {
+        case .high: return FieldGuide.Palette.destructive
+        case .medium: return FieldGuide.Palette.warning
+        case .low, nil: return FieldGuide.Palette.secondary
+        }
     }
 }
 

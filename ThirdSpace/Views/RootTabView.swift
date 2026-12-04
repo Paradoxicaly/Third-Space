@@ -1,13 +1,13 @@
 import SwiftUI
 
 enum MainSection: String, CaseIterable, Identifiable {
-    case explore = "Explore", map = "Map", featured = "Featured", saved = "Saved", profile = "Profile"
+    case explore = "Explore", map = "Map", community = "Community", saved = "Saved", profile = "Profile"
     var id: Self { self }
     var symbol: String {
         switch self {
         case .explore: "safari"
         case .map: "map"
-        case .featured: "square.stack"
+        case .community: "bubble.left.and.bubble.right"
         case .saved: "bookmark"
         case .profile: "person.crop.circle"
         }
@@ -56,20 +56,35 @@ struct RootTabView: View {
     }
 
     @ViewBuilder private func sectionView(_ section: MainSection) -> some View {
+        // A fixed strip, not a safe-area inset: an inset here re-entered layout during navigation
+        // transitions and hung the main thread (CommunityJourneyTests, 2026-11-10).
         VStack(spacing: 0) {
             switch section {
             case .explore: ExploreView()
             case .map: PlacesMapView()
-            case .featured: FeaturedView()
+            case .community: CommunityFeedView()
             case .saved: SavedPlacesView()
             case .profile: ProfileView()
             }
-            Button { showingContribute = true } label: {
-                Label("Add or contribute", systemImage: "plus.circle")
-                    .font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+            HStack {
+                Spacer(minLength: 0)
+                Button { showingContribute = true } label: {
+                    Label("Add or contribute", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(FieldGuide.Palette.onAction)
+                        .padding(.horizontal, FieldGuide.Spacing.base)
+                        .frame(minHeight: 48)
+                        .background(FieldGuide.Palette.action, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                // Persistent chrome, like the tab bar: capped so it can't cover the content at the
+                // largest accessibility sizes. The same label is announced in full by VoiceOver.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-            .background(FieldGuide.Palette.surface)
+            .padding(.horizontal, FieldGuide.Spacing.base)
+            .padding(.vertical, FieldGuide.Spacing.xs)
+            .background(FieldGuide.Palette.canvas)
         }
     }
 }

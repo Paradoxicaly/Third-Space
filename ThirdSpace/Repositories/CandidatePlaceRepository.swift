@@ -1,6 +1,7 @@
 import Foundation
 
-/// Bundled open-data candidates produced by `scripts/import-open-candidates.py`. Unreviewed: usable only
+/// Bundled open-data candidates produced by `scripts/import-open-candidates.py` and cleaned by
+/// `scripts/clean-osm-candidates.py`. Unreviewed: usable only
 /// behind the DEBUG `--candidates` flag until human review and rights sign-off approve them.
 struct OpenDataCandidateCatalog: Sendable {
     let notice: String
@@ -8,7 +9,11 @@ struct OpenDataCandidateCatalog: Sendable {
     let places: [Place]
 
     private struct File: Decodable {
-        struct Source: Decodable { let id, title, publisher, license, url, citation: String }
+        struct Source: Decodable {
+            let id, title, publisher, license, url, citation: String
+            /// Per-source retrieval date; older catalogs only had the file-level date.
+            let retrieved: String?
+        }
         struct RegionRecord: Decodable { let id, name: String }
         struct Record: Decodable {
             let id, revisionID: UUID
@@ -37,7 +42,7 @@ struct OpenDataCandidateCatalog: Sendable {
             let provenance = PlaceProvenance(reviewStatus: .unreviewedCandidate, sourceTitle: source.title, publisher: source.publisher,
                                              license: source.license, sourceURL: source.url, citation: source.citation,
                                              sourceRecordID: record.sourceRecordID, coordinateMethod: record.coordinateMethod,
-                                             retrieved: file.retrieved, address: record.address)
+                                             retrieved: source.retrieved ?? file.retrieved, address: record.address)
             return Place(id: record.id, approvedRevisionID: record.revisionID, name: record.name, originalLanguage: "en",
                          category: record.category, regionID: record.regionID,
                          location: GeoPoint(latitude: record.latitude, longitude: record.longitude),

@@ -17,8 +17,9 @@ struct PlaceResultsList: View {
                 } else {
                     ContentUnavailableView("No places match these filters", systemImage: "line.3.horizontal.decrease.circle", description: Text("Try fewer filters or another search."))
                     Button { model.query.text = ""; model.query.intents = []; model.query.requiredFacts = [] } label: {
-                        Text("Clear search and filters").frame(minHeight: 44).contentShape(Rectangle())
+                        Text("Clear search and filters")
                     }
+                    .buttonStyle(FieldGuideLinkStyle())
                 }
             case .failed(let message):
                 ContentUnavailableView("Could not load places", systemImage: "exclamationmark.triangle", description: Text(message))
@@ -47,16 +48,14 @@ struct PlaceResultsList: View {
         }
     }
     private var retry: some View {
-        Button { Task { await model.refresh() } } label: {
-            Text("Retry").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-        }
+        Button { Task { await model.refresh() } } label: { Text("Retry") }
+            .buttonStyle(FieldGuideLinkStyle())
     }
     @ViewBuilder private func rows(_ places: [Place]) -> some View {
         ForEach(places) { PlaceCard(place: $0) }
         if model.nextCursor != nil {
-            Button { Task { await model.loadMore() } } label: {
-                Text("Load more").frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
-            }
+            Button { Task { await model.loadMore() } } label: { Text("Load more") }
+                .buttonStyle(FieldGuideOutlineStyle())
         }
     }
 }
